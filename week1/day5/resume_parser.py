@@ -1,15 +1,16 @@
 import os
+import time
 from pathlib import Path
 from dotenv import load_dotenv
 from groq import Groq
+from pydantic import BaseModel, Field
 
-load_dotenv
+load_dotenv()
 
-my_api_key=os.getenv("GORQ_API_KEY")
+my_api_key = os.getenv("GROQ_API_KEY")
 
 if not my_api_key:
     raise ValueError("where is api key")
-
 
 client=Groq(api_key=my_api_key)
 
@@ -58,7 +59,7 @@ class JobD(BaseModel):
     education_requirements: list[str]
     responsibilities: list[str]
 
-Jobd_schema = JobD.model_json_schema()
+jobd_schema = JobD.model_json_schema()
 
 
 system_prompt= f"""
@@ -93,12 +94,14 @@ message_user={
     "role":"user",
     "content":user_prompt
 }
-response_format:{
+response_format={
     "type" : "json_object"
 }
 
 messages=[ message_system, message_user]
-response=client.chat.completion.create(model=model,message=message,response_format=response_format)
+response=client.chat.completions.create(model=model, messages=messages,
+
+    response_format=response_format)
 
 answer=response.choices[0].message.content
 
@@ -108,7 +111,7 @@ raw_json=answer
 import json
 job_data=json.loads(raw_json)
 
-job=jobD(**job_data)
+job = JobD(**job_data)
 
 print(job.minimum_experience)
 print(job.education_requirements)
@@ -116,7 +119,7 @@ print(job.education_requirements)
 # ##################################
 
 
-class Matchresult(BaseModel):
+class MatchResult(BaseModel):
     score: float
     details: dict
 class Experience(BaseModel):
